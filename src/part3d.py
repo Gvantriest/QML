@@ -2,13 +2,73 @@
 # Group 2: Lykaios Delemarre, Hester Storm, Gideon van Triest, Savino Every
 # Part 3d - our own recourse strategy: recharging at charger nodes
 # Large instance, 5 vehicles, with time windows
-from common import *
+
+from gurobipy import *
+import numpy as np
+import math
+import matplotlib.pyplot as plt
+
+GEO_FILE_LARGE = 'data/geo_data_large.txt'
+RANGE_FILE = 'data/range_data.txt'
+
+
+def read_data(filename):
+    data = np.loadtxt(filename)                 # LOC_ID, XCOORD, YCOORD, READYTIME, DUETIME, SERVICETIME
+    xc = data[:,1]                              # X-position of nodes (node 0 is the depot)
+    yc = data[:,2]                              # Y-position of nodes
+    n = len(xc)                                 # Number of nodes
+    c = np.zeros((n,n))                         # Distance (= travel time) between nodes
+    for i in range(n):
+        for j in range(n):
+            c[i][j] = math.sqrt((xc[j] - xc[i])**2 + (yc[j] - yc[i])**2)
+    return xc, yc, data[:,3], data[:,4], data[:,5], c
+
+
+def get_routes(x, n, K):
+    routes = {}
+    for v in range(K):
+        routes[v] = []
+        for j in range(n):
+            if x[0,j,v].X > 0.99:
+                routes[v] = [0, j]
+        while routes[v] and routes[v][-1] != 0:
+            for j in range(n):
+                if x[routes[v][-1],j,v].X > 0.99:
+                    routes[v].append(j)
+                    break
+    return routes
+
+
+def plot_routes(xc, yc, routes, title, plotname, chargers=[]):
+    styles = ['-', '--', '-.', ':']
+    plt.figure(figsize=(6,6))
+    plt.title(title)
+    plt.xlabel('x-coordinate')
+    plt.ylabel('y-coordinate')
+    for v in routes:
+        if routes[v]:
+            plt.plot(xc[routes[v]], yc[routes[v]], 'C%d' % v, linestyle=styles[v % 4],
+                     linewidth=2, label='Vehicle %d' % (v+1))
+    plt.scatter(xc[1:], yc[1:], c='w', edgecolors='k', zorder=3)
+    plt.plot(xc[0], yc[0], c='k', marker='s', markersize=9)
+    if chargers:
+        plt.scatter(xc[chargers], yc[chargers], c='gold', edgecolors='k', marker='*', s=250,
+                    zorder=4, label='Charger')
+    for i in range(1, len(xc)):
+        plt.annotate(str(i), (xc[i], yc[i]), textcoords='offset points', xytext=(6,6))
+    plt.axis('equal')
+    plt.grid(alpha=0.3)
+    plt.legend()
+    plt.savefig('output/' + plotname, dpi=200, bbox_inches='tight')
+    plt.close()
+    print('\nPlot saved: output/' + plotname)
+
 
 P_TC = 1                                        # Penalty per unit of charging time
 P_TU = 1                                        # Penalty per unit of fixed time at a charger
-T100 = 60                                       # Time to charge a vehicle from empty to full
+T100 = 90                                       # Time to charge a vehicle from empty to full
 TU = 10                                         # Fixed time to start and end the use of a charger
-RN = 3                                          # Maximum number of charger nodes
+RN = 22                                       # Maximum number of charger nodes
 K = 5                                           # Number of vehicles (as in part 3c)
 title = 'Part 3d - charger nodes, large instance, with time windows'
 

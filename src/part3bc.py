@@ -1,7 +1,64 @@
 # ME44207 Quantitative Methods for Logistics - Group Assignment Q2
 # Group 2: Lykaios Delemarre, Hester Storm, Gideon van Triest, Savino Every
 # Part 3b and 3c - two-stage stochastic model with emergency charging
-from common import *
+
+from gurobipy import *
+import numpy as np
+import math
+import matplotlib.pyplot as plt
+
+GEO_FILE = 'data/geo_data.txt'
+GEO_FILE_LARGE = 'data/geo_data_large.txt'
+RANGE_FILE = 'data/range_data.txt'
+
+
+def read_data(filename):
+    data = np.loadtxt(filename)                 # LOC_ID, XCOORD, YCOORD, READYTIME, DUETIME, SERVICETIME
+    xc = data[:,1]                              # X-position of nodes (node 0 is the depot)
+    yc = data[:,2]                              # Y-position of nodes
+    n = len(xc)                                 # Number of nodes
+    c = np.zeros((n,n))                         # Distance (= travel time) between nodes
+    for i in range(n):
+        for j in range(n):
+            c[i][j] = math.sqrt((xc[j] - xc[i])**2 + (yc[j] - yc[i])**2)
+    return xc, yc, data[:,3], data[:,4], data[:,5], c
+
+
+def get_routes(x, n, K):
+    routes = {}
+    for v in range(K):
+        routes[v] = []
+        for j in range(n):
+            if x[0,j,v].X > 0.99:
+                routes[v] = [0, j]
+        while routes[v] and routes[v][-1] != 0:
+            for j in range(n):
+                if x[routes[v][-1],j,v].X > 0.99:
+                    routes[v].append(j)
+                    break
+    return routes
+
+
+def plot_routes(xc, yc, routes, title, plotname):
+    styles = ['-', '--', '-.', ':']
+    plt.figure(figsize=(6,6))
+    plt.title(title)
+    plt.xlabel('x-coordinate')
+    plt.ylabel('y-coordinate')
+    for v in routes:
+        if routes[v]:
+            plt.plot(xc[routes[v]], yc[routes[v]], 'C%d' % v, linestyle=styles[v % 4],
+                     linewidth=2, label='Vehicle %d' % (v+1))
+    plt.scatter(xc[1:], yc[1:], c='w', edgecolors='k', zorder=3)
+    plt.plot(xc[0], yc[0], c='k', marker='s', markersize=9)
+    for i in range(1, len(xc)):
+        plt.annotate(str(i), (xc[i], yc[i]), textcoords='offset points', xytext=(6,6))
+    plt.axis('equal')
+    plt.grid(alpha=0.3)
+    plt.legend()
+    plt.savefig('output/' + plotname, dpi=200, bbox_inches='tight')
+    plt.close()
+    print('\nPlot saved: output/' + plotname)
 
 
 # Model of part 3a, the numbers (1) - (11) are the equation numbers of our formulation
