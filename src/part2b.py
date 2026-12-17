@@ -1,3 +1,5 @@
+# ME44207 Quantitative Methods for Logistics - Group Assignment Q2
+# Group 2: <names of the group members>
 # Part 2b - chance constraint: a route may be at most R_min = mu - sigma * z_alpha long
 from common import *
 from scipy.stats import norm

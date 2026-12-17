@@ -1,9 +1,3 @@
-"""
-Run this once after cloning:  python check_setup.py
-
-It checks that the packages import, that Gurobi has a working licence and that the three
-data files are where the scripts expect them. It contains no assignment code.
-"""
 import os
 import sys
 

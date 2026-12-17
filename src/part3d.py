@@ -1,3 +1,5 @@
+# ME44207 Quantitative Methods for Logistics - Group Assignment Q2
+# Group 2: <names of the group members>
 # Part 3d - our own recourse strategy: recharging at charger nodes
 # Large instance, 5 vehicles, with time windows
 from common import *

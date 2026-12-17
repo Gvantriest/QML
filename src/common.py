@@ -1,3 +1,5 @@
+# ME44207 Quantitative Methods for Logistics - Group Assignment Q2
+# Group 2: <names of the group members>
 from gurobipy import *
 import numpy as np
 import math

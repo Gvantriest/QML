@@ -1,3 +1,5 @@
+# ME44207 Quantitative Methods for Logistics - Group Assignment Q2
+# Group 2: <names of the group members>
 # Part 3b and 3c - two-stage stochastic model with emergency charging
 from common import *
 
