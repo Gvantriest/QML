@@ -1,50 +1,22 @@
-"""
-Part 2b - chance-constrained range
-
-Settings: same data and vehicles as Part 1; range ~ Normal(mu, sigma^2) estimated from
-data/range_data.txt. As in our formulation of 2a, sigma is the population standard
-deviation (divide by |R|) and constraint (6) becomes: route length <= mu - sigma * z_alpha.
-Experiments: alpha in {0.50, 0.75, 0.90, 0.99}, each with and without time windows.
-Report per experiment: total distance, routes, number of vehicles used, remaining range
-and visit time at each location, computational time.
-
-Run from the repository root:  python src/part2b.py
-"""
-import numpy as np
+# Part 2b - chance constraint: a route may be at most R_min = mu - sigma * z_alpha long
+from common import *
 from scipy.stats import norm
 
-import common
+ranges = np.loadtxt(RANGE_FILE, usecols=1)
+mu = np.mean(ranges)
+sigma = np.sqrt(((ranges - mu)**2).sum() / len(ranges))
+print('mu = %.2f, sigma = %.2f' % (mu, sigma))
 
-ALPHAS = [0.50, 0.75, 0.90, 0.99]
+summary = []
+for case in ('with', 'without'):
+    for alpha in (0.50, 0.75, 0.90, 0.99):
+        R_min = mu - sigma * norm.ppf(alpha)
+        total = solve_vrp(GEO_FILE, 3, R_min, case == 'with',
+                          'Part 2b - alpha = %.2f, %s time windows' % (alpha, case),
+                          'part2b_alpha%.2f_%s_tw.png' % (alpha, case))
+        summary.append((case, alpha, R_min, total))
 
-
-def run_experiments():
-    locations = common.read_locations(common.GEO_FILE)
-    ranges = common.read_ranges(common.RANGE_FILE)["RANGE"].to_numpy(dtype=float)
-
-    mu = ranges.mean()
-    sigma = np.sqrt(((ranges - mu) ** 2).sum() / len(ranges))
-    print(f"mu = {mu:.2f}, sigma = {sigma:.2f}")
-
-    summary = []
-    for time_windows in (True, False):
-        case = "with time windows" if time_windows else "without time windows"
-        for alpha in ALPHAS:
-            z_alpha = norm.ppf(alpha)
-            R_min = mu - sigma * z_alpha      # R_min,alpha
-            total = common.solve_and_report(
-                locations, R_min, time_windows, f"Part 2b - alpha = {alpha:.2f}, {case}",
-                f"part2b_alpha{alpha:.2f}_{'with' if time_windows else 'without'}_tw.png")
-            summary.append((case, alpha, R_min, total))
-
-    print("\n" + "=" * 78)
-    print("Summary Part 2b")
-    print("=" * 78)
-    print(f"{'case':<22} {'alpha':>6} {'range limit':>12} {'total distance':>15}")
-    for case, alpha, R_min, total in summary:
-        distance = "infeasible" if total is None else f"{total:.2f}"
-        print(f"{case:<22} {alpha:>6.2f} {R_min:>12.2f} {distance:>15}")
-
-
-if __name__ == "__main__":
-    run_experiments()
+print('\n' + 78*'=' + '\nSummary Part 2b\n' + 78*'=')
+print('time windows   alpha   range limit   total distance')
+for case, alpha, R_min, total in summary:
+    print('%-12s %7.2f %13.2f %16s' % (case, alpha, R_min, 'infeasible' if total is None else '%.2f' % total))
