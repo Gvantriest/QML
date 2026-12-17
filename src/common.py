@@ -1,5 +1,5 @@
 # ME44207 Quantitative Methods for Logistics - Group Assignment Q2
-# Group 2: <names of the group members>
+# Group 2: Lykaios Delemarre, Hester Storm, Gideon van Triest, Savino Every
 from gurobipy import *
 import numpy as np
 import math
@@ -63,7 +63,7 @@ def plot_routes(xc, yc, routes, title, plotname, chargers=[]):
 
 #========================================OPTIMIZATION MODEL========================================
 
-# Model of part 1a, the numbers (1) - (16) are the equation numbers of our formulation
+# Model of part 1a, the numbers (1) - (11) are the equation numbers of our formulation
 #   K  = number of vehicles
 #   R  = maximum distance of a route: mean range in part 1, R_min,alpha in part 2
 #   tw = False: without time windows (only the opening hours of the depot remain)
@@ -76,7 +76,7 @@ def solve_vrp(filename, K, R, tw, title, plotname):
     n = len(xc)
     N = range(n)                                # Nodes, 0 = depot and N[1:] = pickup locations
     V = range(K)                                # Vehicles
-    MN = n                                      # Big-M for the visit order
+    MN = n                                      # Big-M for the number of nodes
     MT = max(due)                               # Big-M for the time
 
     model = Model('VRPTW')
@@ -91,10 +91,6 @@ def solve_vrp(filename, K, R, tw, title, plotname):
     for i in N:
         for v in V:
             z[i,v] = model.addVar(vtype=GRB.BINARY)
-    u = {}                                      # visit order of node i for vehicle v
-    for i in N:
-        for v in V:
-            u[i,v] = model.addVar(vtype=GRB.CONTINUOUS, lb=0)
     t = {}                                      # start of service at node i for vehicle v
     for i in N:
         for v in V:
@@ -113,31 +109,20 @@ def solve_vrp(filename, K, R, tw, title, plotname):
         for j in N:
             model.addConstr(quicksum(x[i,j,v] for i in N) == z[j,v])                    # (5)
         model.addConstr(quicksum(c[i,j]*x[i,j,v] for i in N for j in N) <= R)           # (6)
-
-        # Subtour elimination
-        for i in N[1:]:
-            for j in N[1:]:
-                if i != j:
-                    model.addConstr(u[i,v] - u[j,v] + (MN+1)*x[i,j,v] <= MN)            # (7)
-        model.addConstr(u[0,v] == z[0,v])                                               # (8)
-        for i in N[1:]:
-            model.addConstr(u[i,v] <= MN*z[i,v])                                        # (9)
-            model.addConstr(quicksum(z[j,v] for j in N) - u[i,v] >= 0)                  # (10)
-            model.addConstr(u[i,v] >= 2*z[i,v])                                         # (11)
         for i in N:
-            model.addConstr(x[i,i,v] == 0)                                              # (12)
+            model.addConstr(x[i,i,v] == 0)                                              # (7)
 
         # Time
         for j in N:
-            model.addConstr(t[j,v] >= (ready[0] + c[0,j])*z[j,v])                       # (13)
+            model.addConstr(t[j,v] >= (ready[0] + c[0,j])*z[j,v])                       # (8)
         for i in N[1:]:
-            model.addConstr(t[i,v] >= ready[i]*z[i,v])                                  # (14)
+            model.addConstr(t[i,v] >= ready[i]*z[i,v])                                  # (9)
         for i in N:
-            model.addConstr(t[i,v] <= due[i]*z[i,v])                                    # (15)
+            model.addConstr(t[i,v] <= due[i]*z[i,v])                                    # (10)
         for i in N[1:]:
             for j in N:
                 if i != j:
-                    model.addConstr(t[i,v] - t[j,v] + (MT + service[i] + c[i,j])*x[i,j,v] <= MT)  # (16)
+                    model.addConstr(t[i,v] - t[j,v] + (MT + service[i] + c[i,j])*x[i,j,v] <= MT)  # (11)
 
     model.update()
     model.setParam('OutputFlag', False)

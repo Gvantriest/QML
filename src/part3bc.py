@@ -1,13 +1,17 @@
 # ME44207 Quantitative Methods for Logistics - Group Assignment Q2
-# Group 2: <names of the group members>
+# Group 2: Lykaios Delemarre, Hester Storm, Gideon van Triest, Savino Every
 # Part 3b and 3c - two-stage stochastic model with emergency charging
 from common import *
 
 
-# Model of part 3a, the numbers (1) - (16) are the equation numbers of our formulation
-#   K = number of vehicles, P = penalty per emergency recharge, tw = with time windows
+# Model of part 3a, the numbers (1) - (11) are the equation numbers of our formulation
+#   K  = number of vehicles, P = penalty per emergency recharge
+#   tw = False: without time windows (only the opening hours of the depot remain)
 def solve_emergency(filename, K, P, tw, title, plotname):
     xc, yc, ready, due, service, c = read_data(filename)
+    if not tw:
+        ready[1:] = ready[0]
+        due[1:] = due[0]
     months = np.loadtxt(RANGE_FILE, usecols=0, dtype=str)
     R = np.loadtxt(RANGE_FILE, usecols=1)       # Range in every month (scenario)
 
@@ -16,7 +20,7 @@ def solve_emergency(filename, K, P, tw, title, plotname):
     V = range(K)                                # Vehicles
     M = range(len(R))                           # Months
     p = 1 / len(R)                              # Every month is equally likely
-    MN = n                                      # Big-M for the visit order
+    MN = n                                      # Big-M for the number of nodes
     MT = max(due)                               # Big-M for the time
 
     model = Model('VRP_emergency_charging')
@@ -35,14 +39,10 @@ def solve_emergency(filename, K, P, tw, title, plotname):
     for v in V:
         for m in M:
             r[v,m] = model.addVar(vtype=GRB.INTEGER, lb=0)
-    u = {}                                      # visit order (without time windows)
-    t = {}                                      # start of service (with time windows)
+    t = {}                                      # start of service at node i for vehicle v
     for i in N:
         for v in V:
-            if tw:
-                t[i,v] = model.addVar(vtype=GRB.CONTINUOUS, lb=0)
-            else:
-                u[i,v] = model.addVar(vtype=GRB.CONTINUOUS, lb=0)
+            t[i,v] = model.addVar(vtype=GRB.CONTINUOUS, lb=0)
 
     ## Objective (1): total distance + expected penalty
     model.setObjective(quicksum(c[i,j]*x[i,j,v] for i in N for j in N for v in V)
@@ -61,25 +61,15 @@ def solve_emergency(filename, K, P, tw, title, plotname):
         for m in M:
             model.addConstr(r[v,m] >= length / R[m] - 1)                                # (6)
 
-    for v in V:
-        if not tw:                              # Subtour elimination
-            model.addConstr(u[0,v] == z[0,v])                                           # (9)
-            for i in N[1:]:
-                model.addConstr(u[i,v] <= MN*z[i,v])                                    # (10)
-                model.addConstr(quicksum(z[j,v] for j in N) - u[i,v] >= 0)              # (11)
-                model.addConstr(u[i,v] >= 2*z[i,v])                                     # (12)
-                for j in N[1:]:
-                    if i != j:
-                        model.addConstr(u[i,v] - u[j,v] + (MN+1)*x[i,j,v] <= MN)        # (8)
-        else:                                   # Time
-            for i in N:
-                model.addConstr(t[i,v] >= (ready[0] + c[0,i])*z[i,v])                   # (13)
-                model.addConstr(t[i,v] <= due[i]*z[i,v])                                # (15)
-            for i in N[1:]:
-                model.addConstr(t[i,v] >= ready[i]*z[i,v])                              # (14)
-                for j in N:
-                    if i != j:
-                        model.addConstr(t[i,v] - t[j,v] + (MT + service[i] + c[i,j])*x[i,j,v] <= MT)  # (16)
+    for v in V:                                 # Time
+        for i in N:
+            model.addConstr(t[i,v] >= (ready[0] + c[0,i])*z[i,v])                       # (8)
+            model.addConstr(t[i,v] <= due[i]*z[i,v])                                    # (10)
+        for i in N[1:]:
+            model.addConstr(t[i,v] >= ready[i]*z[i,v])                                  # (9)
+            for j in N:
+                if i != j:
+                    model.addConstr(t[i,v] - t[j,v] + (MT + service[i] + c[i,j])*x[i,j,v] <= MT)  # (11)
 
     model.update()
     model.setParam('OutputFlag', False)
@@ -94,10 +84,10 @@ def solve_emergency(filename, K, P, tw, title, plotname):
 
     routes = get_routes(x, n, K)
     distance = sum(c[i,j]*x[i,j,v].X for i in N for j in N for v in V)
-    recharges = sum(r[v,m].X for v in V for m in M)
+    recharges = sum(round(r[v,m].X) for v in V for m in M)
     print('Total distance      : %.2f' % distance)
     print('Vehicles used       : %d of %d' % (sum(1 for v in V if routes[v]), K))
-    print('Emergency recharges : %d in the 12 monthly scenarios' % round(recharges))
+    print('Emergency recharges : %d in the 12 monthly scenarios' % recharges)
     print('Expected penalty    : %.2f' % (p*P*recharges))
     print('Objective           : %.2f' % model.objVal)
     print('Computational time  : %.2f s (gap %.2f %%)' % (model.Runtime, 100*model.MIPGap))

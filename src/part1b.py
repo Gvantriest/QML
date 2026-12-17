@@ -1,5 +1,5 @@
 # ME44207 Quantitative Methods for Logistics - Group Assignment Q2
-# Group 2: <names of the group members>
+# Group 2: Lykaios Delemarre, Hester Storm, Gideon van Triest, Savino Every
 # Part 1b - deterministic range: 3 vehicles, range = mean of the monthly ranges
 
 from common import *
