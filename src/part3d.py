@@ -216,5 +216,21 @@ else:
     for i,v in chargers:
         print('  %-7d %5d  ' % (v+1, i) + ' '.join('%5.1f' % tc[i,v,m].X for m in M))
 
+    print('\nBattery level per month when leaving every node (charger node: on arrival and when leaving):')
+    for v in V:
+        if routes[v]:
+            print('  vehicle %d' % (v+1))
+            print('  node     ' + ' '.join('%5s' % name[:3] for name in months))
+            b = [R[m] for m in M]                   # full battery when leaving the depot
+            for k in range(1, len(routes[v])):
+                i = routes[v][k]
+                b = [b[m] - c[routes[v][k-1],i] for m in M]
+                label = 'depot' if i == 0 else str(i)
+                if (i,v) in chargers:
+                    print('  %-8s ' % (label + ' in') + ' '.join('%5.1f' % (round(b[m], 1) + 0) for m in M))
+                    b = [b[m] + R[m]/T100*tc[i,v,m].X for m in M]
+                    label = label + ' out'
+                print('  %-8s ' % label + ' '.join('%5.1f' % (round(b[m], 1) + 0) for m in M))
+
     plot_routes(xc, yc, routes, '%s\ntotal distance %.2f' % (title, distance), 'part3d_with_tw.png',
                 [i for i,v in chargers])

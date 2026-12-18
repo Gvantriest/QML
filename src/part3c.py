@@ -1,13 +1,12 @@
 # ME44207 Quantitative Methods for Logistics - Group Assignment Q2
 # Group 2: Lykaios Delemarre, Hester Storm, Gideon van Triest, Savino Every
-# Part 3b and 3c - two-stage stochastic model with emergency charging
+# Part 3c - two-stage stochastic model with emergency charging, large instance
 
 from gurobipy import *
 import numpy as np
 import math
 import matplotlib.pyplot as plt
 
-GEO_FILE = 'data/geo_data.txt'
 GEO_FILE_LARGE = 'data/geo_data_large.txt'
 RANGE_FILE = 'data/range_data.txt'
 
@@ -160,12 +159,6 @@ def solve_emergency(filename, K, P, tw, title, plotname):
 
     plot_routes(xc, yc, routes, '%s\ntotal distance %.2f' % (title, distance), plotname)
 
-# Part 3b: default instance, 3 vehicles, with and without time windows
-for case in ('with', 'without'):
-    for P in (10, 60, 200):
-        solve_emergency(GEO_FILE, 3, P, case == 'with',
-                        'Part 3b - penalty = %d, %s time windows' % (P, case),
-                        'part3b_P%d_%s_tw.png' % (P, case))
 
 # Part 3c: large instance, 5 vehicles, with time windows
 for P in (10, 60, 200):
